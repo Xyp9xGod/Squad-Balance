@@ -354,6 +354,28 @@ function load(){
   const mRaw = localStorage.getItem(MATCHES_KEY);
   players = rRaw ? JSON.parse(rRaw) : seedPlayers.map(p=>({...p}));
   matches = mRaw ? JSON.parse(mRaw) : seedMatches.map(m=>({...m}));
+
+  // merge: importa partidas do seed que não existem no localStorage
+  if(rRaw || mRaw){
+    const existingIds = new Set(matches.map(m=>m.match_id));
+    const newMatches = seedMatches.filter(m=>!existingIds.has(m.match_id));
+    newMatches.forEach(m=>{
+      matches.push({...m});
+      const allJ=[...m.times.time_a.jogadores,...(m.times.time_b?m.times.time_b.jogadores:[])];
+      allJ.forEach(j=>{
+        let pl=players.find(x=>x.name.toLowerCase()===j.nome.toLowerCase());
+        if(!pl){ pl={name:j.nome,partidas:0,mediaDano:0,mediaTc:0,kd:0,rankInicial:5,selected:false}; players.push(pl); }
+        const n=pl.partidas;
+        pl.mediaDano=((pl.mediaDano*n)+j.dano)/(n+1);
+        pl.mediaTc=((pl.mediaTc*n)+j.pct_tc)/(n+1);
+        const newKd=j.mortes>0?j.vitimas/j.mortes:j.vitimas;
+        pl.kd=((pl.kd*n)+newKd)/(n+1);
+        pl.partidas=n+1;
+      });
+    });
+    if(newMatches.length){ save(); tag(newMatches.length+' partida(s) nova(s) importada(s)'); return; }
+  }
+
   save();
   tag('dados carregados');
 }
