@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQUAD·BALANCE — Ranking &amp; Divisão de Times</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap');
+:root{
+  --bg:#0b0e13;--panel:#141922;--panel-2:#1a212c;--line:#262f3d;
+  --text:#e7ebf1;--muted:#7c8aa0;
+  --ct:#5b8cff;--ct-dim:#26365c;--t:#e0a63b;--t-dim:#5a4620;
+  --good:#3ecf8e;--bad:#ff6b6b;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  background:radial-gradient(ellipse 1200px 500px at 15% -10%,#131c2c,transparent 60%),
+             radial-gradient(ellipse 1000px 500px at 100% 0%,#1a1420,transparent 55%),
+             var(--bg);
+  color:var(--text);font-family:'Inter',sans-serif;
+  padding:24px 16px 80px;min-height:100vh;
+}
+.wrap{max-width:1100px;margin:0 auto;}
+
+/* ── HEADER ── */
+.top{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px;}
+h1{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:clamp(26px,5vw,34px);letter-spacing:.5px;text-transform:uppercase;}
+h1 span{color:var(--t);}
+.subtitle{color:var(--muted);font-size:13px;margin-bottom:24px;line-height:1.5;max-width:720px;}
+.tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);border:1px solid var(--line);padding:4px 10px;border-radius:20px;white-space:nowrap;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:2px;margin-bottom:22px;background:var(--panel);border-radius:9px;padding:3px;border:1px solid var(--line);width:fit-content;}
+.tab-btn{
+  font-family:'Rajdhani',sans-serif;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.5px;
+  background:transparent;border:none;color:var(--muted);padding:8px 18px;border-radius:7px;cursor:pointer;transition:.15s;
+}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{background:var(--panel-2);color:var(--t);}
+.tab-page{display:none;}
+.tab-page.active{display:block;}
+
+/* ── PANEL ── */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:20px;}
+.panel h2{
+  font-family:'Rajdhani',sans-serif;text-transform:uppercase;font-size:15px;letter-spacing:1px;color:var(--muted);
+  margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.panel h2 .num{font-family:'JetBrains Mono',monospace;color:var(--t);font-size:12px;}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:680px;}
+th{
+  text-align:left;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;
+  color:var(--muted);padding:8px 8px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap;
+}
+th:hover{color:var(--text);}
+th.sorted{color:var(--t);}
+td{padding:8px;border-bottom:1px solid #1c2330;vertical-align:middle;}
+tr.row:hover{background:#171e29;}
+.rankpos{font-family:'JetBrains Mono',monospace;color:var(--muted);width:22px;text-align:center;}
+.pname{font-weight:600;white-space:nowrap;}
+.pname .badge{
+  font-family:'JetBrains Mono',monospace;font-size:9px;padding:1px 5px;border-radius:4px;margin-left:6px;vertical-align:middle;
+}
+.badge-new{color:var(--t);border:1px solid var(--t-dim);}
+.mono{font-family:'JetBrains Mono',monospace;}
+.dim{color:var(--muted);}
+
+.rating-track{width:80px;height:5px;background:#20293a;border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px;}
+.rating-fill{height:100%;background:linear-gradient(90deg,var(--t),#f2c869);}
+
+input[type=number].rinput{
+  width:44px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+  border-radius:5px;padding:3px 5px;font-family:'JetBrains Mono',monospace;font-size:12px;text-align:center;
+}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--t);cursor:pointer;}
+
+/* ── FORMS ── */
+.add-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);}
+.field{display:flex;flex-direction:column;gap:3px;}
+.field label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.field input,.field select{
+  background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+  border-radius:6px;padding:7px 10px;font-size:13px;font-family:'Inter',sans-serif;
+}
+.field input[type=number]{width:65px;font-family:'JetBrains Mono',monospace;}
+
+button{
+  font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:.5px;text-transform:uppercase;font-size:12.5px;
+  border-radius:7px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);
+  padding:8px 14px;cursor:pointer;transition:.15s;white-space:nowrap;
+}
+button:hover{border-color:var(--t);color:var(--t);}
+button.primary{background:linear-gradient(180deg,#f2c869,var(--t));border:none;color:#231703;font-weight:700;}
+button.primary:hover{filter:brightness(1.08);color:#231703;}
+button:disabled{opacity:.35;cursor:not-allowed;}
+button.danger{border-color:var(--bad);color:var(--bad);}
+button.danger:hover{background:var(--bad);color:#fff;}
+
+/* ── SELECTION BAR ── */
+.selbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.selcount{font-family:'JetBrains Mono',monospace;font-size:13px;}
+.selcount b{color:var(--t);}
+
+/* ── BALANCE RESULT ── */
+.result{display:none;}
+.result.show{display:block;}
+.scale-wrap{margin:8px 0 18px;}
+.scale-labels{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:12px;margin-bottom:5px;}
+.scale-labels .lct{color:var(--ct);}
+.scale-labels .lt{color:var(--t);}
+.scale-track{position:relative;height:10px;border-radius:6px;background:#20293a;overflow:hidden;border:1px solid var(--line);}
+.scale-fill-ct{position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,#2a4ea8,var(--ct));}
+.scale-fill-t{position:absolute;right:0;top:0;height:100%;background:linear-gradient(90deg,var(--t),#a87a26);}
+.scale-mid{position:absolute;left:50%;top:-3px;width:2px;height:16px;background:var(--muted);}
+.verdict{text-align:center;font-family:'Rajdhani',sans-serif;font-size:13px;letter-spacing:.5px;text-transform:uppercase;margin-top:7px;}
+.verdict.good{color:var(--good);}
+.verdict.bad{color:var(--bad);}
+
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px;}
+@media(max-width:600px){.teams{grid-template-columns:1fr;}}
+.team-card{background:var(--panel-2);border-radius:9px;padding:14px 16px;border:1px solid var(--line);border-top:3px solid var(--ct);}
+.team-card.side-t{border-top-color:var(--t);}
+.team-card h3{font-family:'Rajdhani',sans-serif;text-transform:uppercase;font-size:15px;letter-spacing:1px;margin-bottom:2px;color:var(--ct);}
+.team-card.side-t h3{color:var(--t);}
+.team-total{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:10px;}
+.team-card ul{list-style:none;}
+.team-card li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #232b38;font-size:13px;}
+.team-card li:last-child{border-bottom:none;}
+.team-card li .r{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px;}
+
+.empty-msg{color:var(--muted);font-size:13px;text-align:center;padding:16px 0;}
+
+/* ── MATCH FORM ── */
+.mgrid{display:grid;grid-template-columns:1.5fr repeat(5,1fr);gap:6px;margin-top:10px;font-size:12px;align-items:center;}
+.mgrid .mh{font-family:'Rajdhani',sans-serif;text-transform:uppercase;color:var(--muted);font-size:10.5px;letter-spacing:.5px;}
+.mgrid input{
+  width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+  border-radius:5px;padding:5px 6px;font-family:'JetBrains Mono',monospace;font-size:12px;text-align:center;
+}
+.mgrid .pn{font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ── HISTORY ── */
+.match-card{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:10px;}
+.match-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+.match-map{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.5px;}
+.match-score{font-family:'JetBrains Mono',monospace;font-size:14px;}
+.match-score .w{color:var(--good);}
+.match-score .l{color:var(--bad);}
+.match-players{font-size:12px;color:var(--muted);line-height:1.6;}
+
+/* ── IMPORT ── */
+.import-zone{
+  border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;margin-top:12px;cursor:pointer;transition:.15s;
+}
+.import-zone:hover{border-color:var(--t);}
+.import-zone p{color:var(--muted);font-size:13px;margin-bottom:8px;}
+.import-zone input[type=file]{display:none;}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:18px;right:18px;background:var(--panel-2);border:1px solid var(--good);
+  color:var(--good);padding:8px 14px;border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:12px;
+  opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;z-index:99;
+}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.err{border-color:var(--bad);color:var(--bad);}
+
+/* ── FOOTER ── */
+.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:30px;padding-top:16px;border-top:1px solid var(--line);}
+.foot a{color:var(--t);text-decoration:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>SQUAD<span>·BALANCE</span></h1>
+  <span class="tag" id="status-tag">carregando…</span>
+</header>
+<p class="subtitle">Ranking calibrado por histórico real de partidas · Selecione jogadores e gere a divisão mais equilibrada para o próximo jogo</p>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="ranking">Ranking</button>
+  <button class="tab-btn" data-tab="history">Histórico</button>
+  <button class="tab-btn" data-tab="import">Importar</button>
+  <button class="tab-btn" data-tab="settings">Config</button>
+</div>
+
+<!-- ═══ TAB: RANKING ═══ -->
+<div class="tab-page active" id="tab-ranking">
+
+  <div class="panel">
+    <h2>Ranking geral <span class="num" id="player-count"></span></h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th></th>
+        <th data-sort="name">Jogador</th>
+        <th data-sort="partidas">Part.</th>
+        <th data-sort="dano">Dano méd</th>
+        <th data-sort="tc">%TC</th>
+        <th data-sort="kd">K/D</th>
+        <th data-sort="rankInicial">Rank ini.</th>
+        <th data-sort="rating">Rating</th>
+        <th>Jogar</th>
+      </tr></thead>
+      <tbody id="roster-body"></tbody>
+    </table>
+    </div>
+
+    <div class="add-row">
+      <div class="field"><label>Novo jogador</label><input type="text" id="new-name" placeholder="Nome"></div>
+      <div class="field"><label>Rank (1–10)</label><input type="number" id="new-rank" min="1" max="10" value="5"></div>
+      <button id="btn-add">+ Adicionar</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Próxima partida</h2>
+    <div class="selbar">
+      <div class="selcount">Selecionados: <b id="sel-count">0</b> (número par)</div>
+      <button class="primary" id="btn-balance" disabled>Sugerir times</button>
+    </div>
+    <div class="result" id="result-block">
+      <div class="scale-wrap">
+        <div class="scale-labels"><span class="lct" id="ct-label">CT · 0</span><span class="lt" id="t-label">TR · 0</span></div>
+        <div class="scale-track">
+          <div class="scale-fill-ct" id="scale-ct" style="width:50%"></div>
+          <div class="scale-fill-t" id="scale-t" style="width:50%"></div>
+          <div class="scale-mid"></div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="teams">
+        <div class="team-card"><h3>Time A</h3><div class="team-total" id="ct-total"></div><ul id="ct-list"></ul></div>
+        <div class="team-card side-t"><h3>Time B</h3><div class="team-total" id="t-total"></div><ul id="t-list"></ul></div>
+      </div>
+    </div>
+    <div class="empty-msg" id="empty-msg">Marque jogadores na tabela (número par, mínimo 4) e clique em "Sugerir times".</div>
+  </div>
+
+  <div class="panel">
+    <h2>Registrar resultado <span class="num">atualiza médias e rating</span></h2>
+    <div id="match-form-wrap"><p class="empty-msg">Selecione jogadores acima para habilitar o lançamento.</p></div>
+  </div>
+
+</div>
+
+<!-- ═══ TAB: HISTÓRICO ═══ -->
+<div class="tab-page" id="tab-history">
+  <div class="panel">
+    <h2>Partidas registradas <span class="num" id="match-count"></span></h2>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<!-- ═══ TAB: IMPORTAR ═══ -->
+<div class="tab-page" id="tab-import">
+  <div class="panel">
+    <h2>Importar partida via JSON</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:6px;">Cole ou arraste um arquivo JSON com os dados da partida no formato esperado.</p>
+    <div class="import-zone" id="drop-zone">
+      <p>Arraste um .json aqui ou clique para selecionar</p>
+      <input type="file" id="file-input" accept=".json,application/json">
+      <button>Selecionar arquivo</button>
+    </div>
+    <div style="margin-top:14px;">
+      <label style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;">Ou cole o JSON abaixo:</label>
+      <textarea id="json-paste" rows="8" style="width:100%;margin-top:6px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:12px;resize:vertical;"></textarea>
+      <button class="primary" id="btn-import-json" style="margin-top:8px;">Importar JSON</button>
+    </div>
+    <details style="margin-top:18px;">
+      <summary style="cursor:pointer;color:var(--muted);font-size:12px;">Formato esperado do JSON</summary>
+      <pre style="background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:12px;font-size:11px;overflow-x:auto;margin-top:8px;color:var(--muted);line-height:1.5;">{
+  "match_id": "2026-08-02_mirage_01",
+  "mapa": "Mirage",
+  "placar": { "time_a": 13, "time_b": 9 },
+  "vencedor": "time_a",
+  "times": {
+    "time_a": {
+      "lado": "TR",
+      "jogadores": [
+        { "nome": "Player1", "vitimas": 20, "mortes": 10,
+          "assistencias": 5, "pct_tc": 40, "dano": 2000 }
+      ]
+    },
+    "time_b": {
+      "lado": "CT",
+      "jogadores": [
+        { "nome": "Player2", "vitimas": 15, "mortes": 12,
+          "assistencias": 3, "pct_tc": 35, "dano": 1800 }
+      ]
+    }
+  }
+}</pre>
+    </details>
+  </div>
+</div>
+
+<!-- ═══ TAB: CONFIG ═══ -->
+<div class="tab-page" id="tab-settings">
+  <div class="panel">
+    <h2>Dados</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Todos os dados ficam salvos no localStorage do seu navegador.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-export">Exportar tudo (.json)</button>
+      <button id="btn-import-full">Importar backup (.json)</button>
+      <input type="file" id="backup-input" accept=".json" style="display:none;">
+      <button class="danger" id="btn-reset">Resetar tudo</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- .wrap -->
+
+<footer class="foot">SQUAD·BALANCE — dados 100% locais no seu navegador</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STORAGE ───
+const ROSTER_KEY = 'squad-roster-v1';
+const MATCHES_KEY = 'squad-matches-v1';
+
+const seedPlayers = [
+  {name:"Ruan Mandryl",partidas:2,mediaDano:2571,mediaTc:42.5,kd:1.82,rankInicial:5,selected:false},
+  {name:"meiro",partidas:2,mediaDano:2330.5,mediaTc:40.5,kd:1.44,rankInicial:5,selected:false},
+  {name:"LUKINHAS",partidas:2,mediaDano:2078,mediaTc:46.5,kd:1.13,rankInicial:5,selected:false},
+  {name:"Gato da T.I",partidas:2,mediaDano:1743,mediaTc:46,kd:1.0,rankInicial:5,selected:false},
+  {name:"Creito",partidas:2,mediaDano:1548,mediaTc:66.5,kd:0.62,rankInicial:5,selected:false},
+  {name:"John 'Headshot' Tunner",partidas:2,mediaDano:2646,mediaTc:34,kd:1.51,rankInicial:5,selected:false},
+  {name:"Metafisico",partidas:2,mediaDano:2266,mediaTc:31,kd:1.13,rankInicial:5,selected:false},
+  {name:"Alexandre",partidas:2,mediaDano:1752.5,mediaTc:31,kd:0.62,rankInicial:5,selected:false},
+  {name:"J@p0neg0",partidas:2,mediaDano:1366.5,mediaTc:51.5,kd:0.61,rankInicial:5,selected:false},
+  {name:"Leon",partidas:2,mediaDano:1004.5,mediaTc:36,kd:0.38,rankInicial:5,selected:false},
+];
+
+const seedMatches = [
+  {"match_id":"2026-07-30_mirage_01","mapa":"Mirage","placar":{"time_a":13,"time_b":9},"vencedor":"time_a","times":{"time_a":{"lado":"TR","jogadores":[{"nome":"Ruan Mandryl","vitimas":24,"mortes":10,"assistencias":3,"pct_tc":41,"dano":2070},{"nome":"meiro","vitimas":19,"mortes":14,"assistencias":6,"pct_tc":31,"dano":1933},{"nome":"LUKINHAS","vitimas":15,"mortes":13,"assistencias":7,"pct_tc":46,"dano":1928},{"nome":"Creito","vitimas":16,"mortes":13,"assistencias":8,"pct_tc":62,"dano":1870},{"nome":"Gato da T.I","vitimas":11,"mortes":13,"assistencias":5,"pct_tc":54,"dano":1300}]},"time_b":{"lado":"CT","jogadores":[{"nome":"Metafisico","vitimas":19,"mortes":17,"assistencias":3,"pct_tc":36,"dano":2215},{"nome":"John 'Headshot' Tunner","vitimas":15,"mortes":17,"assistencias":4,"pct_tc":26,"dano":1628},{"nome":"Alexandre","vitimas":12,"mortes":18,"assistencias":4,"pct_tc":41,"dano":1414},{"nome":"Leon","vitimas":9,"mortes":17,"assistencias":3,"pct_tc":22,"dano":1077},{"nome":"J@p0neg0","vitimas":8,"mortes":16,"assistencias":4,"pct_tc":50,"dano":827}]}}},
+  {"match_id":"2026-07-30_nuke_01","mapa":"Nuke","placar":{"time_a":16,"time_b":12},"vencedor":"time_a","times":{"time_a":{"lado":"CT","jogadores":[{"nome":"Ruan Mandryl","vitimas":27,"mortes":18,"assistencias":13,"pct_tc":44,"dano":3072},{"nome":"meiro","vitimas":30,"mortes":20,"assistencias":4,"pct_tc":50,"dano":2728},{"nome":"LUKINHAS","vitimas":21,"mortes":19,"assistencias":6,"pct_tc":47,"dano":2228},{"nome":"Gato da T.I","vitimas":21,"mortes":19,"assistencias":7,"pct_tc":38,"dano":2186},{"nome":"Creito","vitimas":7,"mortes":24,"assistencias":7,"pct_tc":71,"dano":1226}]},"time_b":{"lado":"TR","jogadores":[{"nome":"John 'Headshot' Tunner","vitimas":38,"mortes":18,"assistencias":11,"pct_tc":42,"dano":3664},{"nome":"Metafisico","vitimas":26,"mortes":23,"assistencias":4,"pct_tc":26,"dano":2317},{"nome":"Alexandre","vitimas":14,"mortes":24,"assistencias":8,"pct_tc":21,"dano":2091},{"nome":"J@p0neg0","vitimas":15,"mortes":22,"assistencias":3,"pct_tc":53,"dano":1906},{"nome":"Leon","vitimas":6,"mortes":23,"assistencias":4,"pct_tc":50,"dano":932}]}}}
+];
+
+let players = [];
+let matches = [];
+let sortKey = 'rating';
+let sortDir = -1;
+
+function load(){
+  const rRaw = localStorage.getItem(ROSTER_KEY);
+  const mRaw = localStorage.getItem(MATCHES_KEY);
+  players = rRaw ? JSON.parse(rRaw) : seedPlayers.map(p=>({...p}));
+  matches = mRaw ? JSON.parse(mRaw) : seedMatches.map(m=>({...m}));
+  save();
+  tag('dados carregados');
+}
+function save(){
+  localStorage.setItem(ROSTER_KEY, JSON.stringify(players));
+  localStorage.setItem(MATCHES_KEY, JSON.stringify(matches));
+}
+function tag(msg){ document.getElementById('status-tag').textContent = msg; }
+let toastT=null;
+function toast(msg, err){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className='toast'+(err?' err':'')+' show';
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+// ─── TABS ───
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='history') renderHistory();
+  });
+});
+
+// ─── RATING ───
+function rating(p){
+  const perf = (p.mediaDano/20) + (p.kd*15) + (p.mediaTc*0.3);
+  const rs = p.rankInicial*20;
+  const d = 1/(1+p.partidas/5);
+  return p.partidas===0 ? rs : (rs*d)+(perf*(1-d));
+}
+
+// ─── RENDER TABLE ───
+function renderTable(){
+  const body = document.getElementById('roster-body');
+  const list = players.map(p=>({...p, rating:rating(p)}));
+  list.sort((a,b)=>{
+    if(sortKey==='name'){ const av=a.name.toLowerCase(),bv=b.name.toLowerCase(); return sortDir*(av<bv?-1:av>bv?1:0); }
+    return sortDir*((a[sortKey]||0)-(b[sortKey]||0));
+  });
+  const maxR = Math.max(...list.map(p=>p.rating),1);
+  body.innerHTML='';
+  list.forEach((p,i)=>{
+    const pct = Math.max(4, Math.round(p.rating/maxR*100));
+    const tr = document.createElement('tr'); tr.className='row';
+    tr.innerHTML=`
+      <td class="rankpos">${i+1}</td>
+      <td class="pname">${p.name}${p.partidas===0?'<span class="badge badge-new">novo</span>':''}</td>
+      <td class="mono dim">${p.partidas}</td>
+      <td class="mono">${p.partidas?p.mediaDano.toFixed(0):'—'}</td>
+      <td class="mono">${p.partidas?p.mediaTc.toFixed(0)+'%':'—'}</td>
+      <td class="mono">${p.partidas?p.kd.toFixed(2):'—'}</td>
+      <td><input type="number" class="rinput" min="1" max="10" value="${p.rankInicial}" data-name="${p.name}"></td>
+      <td><span class="rating-track"><span class="rating-fill" style="width:${pct}%"></span></span><span class="mono">${p.rating.toFixed(0)}</span></td>
+      <td style="text-align:center"><input type="checkbox" data-name="${p.name}" ${p.selected?'checked':''}></td>`;
+    body.appendChild(tr);
+  });
+  document.getElementById('player-count').textContent=players.length+' jogadores';
+
+  body.querySelectorAll('.rinput').forEach(inp=>inp.addEventListener('change',e=>{
+    const pl=players.find(x=>x.name===e.target.dataset.name);
+    pl.rankInicial=Math.min(10,Math.max(1,parseInt(e.target.value)||5));
+    save(); renderTable();
+  }));
+  body.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.addEventListener('change',e=>{
+    const pl=players.find(x=>x.name===e.target.dataset.name);
+    pl.selected=e.target.checked;
+    save(); updateSelection();
+  }));
+}
+
+document.querySelectorAll('th[data-sort]').forEach(th=>th.addEventListener('click',()=>{
+  const k=th.dataset.sort;
+  if(sortKey===k) sortDir*=-1; else { sortKey=k; sortDir=-1; }
+  document.querySelectorAll('th[data-sort]').forEach(t=>t.classList.remove('sorted'));
+  th.classList.add('sorted');
+  renderTable();
+}));
+
+// ─── SELECTION ───
+function updateSelection(){
+  const sel=players.filter(p=>p.selected);
+  document.getElementById('sel-count').textContent=sel.length;
+  const btn=document.getElementById('btn-balance');
+  btn.disabled = sel.length<4 || sel.length%2!==0;
+  renderMatchForm(sel);
+  document.getElementById('result-block').classList.remove('show');
+  document.getElementById('empty-msg').style.display='block';
+}
+
+// ─── BALANCE ───
+function combos(arr,k){const r=[];function h(s,c){if(c.length===k){r.push(c.slice());return;}for(let i=s;i<arr.length;i++){c.push(arr[i]);h(i+1,c);c.pop();}}h(0,[]);return r;}
+
+document.getElementById('btn-balance').addEventListener('click',()=>{
+  const sel=players.filter(p=>p.selected).map(p=>({...p,rating:rating(p)}));
+  const half=sel.length/2;
+  const total=sel.reduce((s,p)=>s+p.rating,0);
+  let best=null,bestD=Infinity;
+  combos(sel,half).forEach(a=>{
+    const sA=a.reduce((s,p)=>s+p.rating,0);
+    const d=Math.abs(sA-(total-sA));
+    if(d<bestD){bestD=d;const ns=new Set(a.map(p=>p.name));best={a,b:sel.filter(p=>!ns.has(p.name)),sA,sB:total-sA};}
+  });
+  if(!best) return;
+  const ct=best.sA>=best.sB?best.a:best.b, t=best.sA>=best.sB?best.b:best.a;
+  const ctS=Math.max(best.sA,best.sB), tS=Math.min(best.sA,best.sB), tot=ctS+tS||1;
+  const pct=ctS/tot*100;
+
+  document.getElementById('ct-label').textContent='Time A · '+ctS.toFixed(0);
+  document.getElementById('t-label').textContent='Time B · '+tS.toFixed(0);
+  document.getElementById('scale-ct').style.width=pct+'%';
+  document.getElementById('scale-t').style.width=(100-pct)+'%';
+  const dp=Math.abs(pct-50)*2;
+  const v=document.getElementById('verdict');
+  v.textContent=dp<6?'Equilíbrio excelente':dp<15?'Equilíbrio bom':'Melhor divisão possível — ainda desnivelada';
+  v.className='verdict '+(dp<15?'good':'bad');
+
+  document.getElementById('ct-total').textContent='Rating '+ctS.toFixed(0)+' · média '+(ctS/ct.length).toFixed(0);
+  document.getElementById('t-total').textContent='Rating '+tS.toFixed(0)+' · média '+(tS/t.length).toFixed(0);
+  document.getElementById('ct-list').innerHTML=ct.sort((a,b)=>b.rating-a.rating).map(p=>`<li>${p.name}<span class="r">${p.rating.toFixed(0)}</span></li>`).join('');
+  document.getElementById('t-list').innerHTML=t.sort((a,b)=>b.rating-a.rating).map(p=>`<li>${p.name}<span class="r">${p.rating.toFixed(0)}</span></li>`).join('');
+  document.getElementById('result-block').classList.add('show');
+  document.getElementById('empty-msg').style.display='none';
+});
+
+// ─── ADD PLAYER ───
+document.getElementById('btn-add').addEventListener('click',()=>{
+  const ni=document.getElementById('new-name'), ri=document.getElementById('new-rank');
+  const name=ni.value.trim(); if(!name) return;
+  if(players.some(p=>p.name.toLowerCase()===name.toLowerCase())){toast('Jogador já existe','err');return;}
+  players.push({name,partidas:0,mediaDano:0,mediaTc:0,kd:0,rankInicial:Math.min(10,Math.max(1,parseInt(ri.value)||5)),selected:false});
+  save(); ni.value=''; ri.value=5; renderTable(); updateSelection(); toast('Jogador adicionado');
+});
+
+// ─── MATCH FORM ───
+function renderMatchForm(sel){
+  const w=document.getElementById('match-form-wrap');
+  if(!sel.length){w.innerHTML='<p class="empty-msg">Selecione jogadores acima para habilitar o lançamento.</p>';return;}
+  let h='<div class="mgrid"><div class="mh">Jogador</div><div class="mh">Abates</div><div class="mh">Mortes</div><div class="mh">Assist.</div><div class="mh">%TC</div><div class="mh">Dano</div>';
+  sel.forEach(p=>h+=`<div class="pn">${p.name}</div><input type="number" min="0" data-f="k" data-n="${p.name}"><input type="number" min="0" data-f="d" data-n="${p.name}"><input type="number" min="0" data-f="a" data-n="${p.name}"><input type="number" min="0" max="100" data-f="t" data-n="${p.name}"><input type="number" min="0" data-f="dm" data-n="${p.name}">`);
+  h+='</div>';
+  h+='<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:12px;">';
+  h+='<div class="field"><label>Mapa</label><input type="text" id="match-map" placeholder="Mirage, Nuke…"></div>';
+  h+='<div class="field"><label>Placar (A×B)</label><div style="display:flex;gap:4px;"><input type="number" id="score-a" min="0" style="width:50px;font-family:\'JetBrains Mono\',monospace;font-size:12px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:5px;padding:7px 6px;text-align:center;"><span style="color:var(--muted);padding-top:7px;">×</span><input type="number" id="score-b" min="0" style="width:50px;font-family:\'JetBrains Mono\',monospace;font-size:12px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:5px;padding:7px 6px;text-align:center;"></div></div>';
+  h+='<button class="primary" id="btn-save-match">Salvar partida</button></div>';
+  w.innerHTML=h;
+  document.getElementById('btn-save-match').addEventListener('click',saveMatch);
+}
+
+function saveMatch(){
+  const w=document.getElementById('match-form-wrap');
+  const sel=players.filter(p=>p.selected);
+  const mapa=(document.getElementById('match-map').value||'').trim()||'Desconhecido';
+  const sA=parseInt(document.getElementById('score-a').value)||0;
+  const sB=parseInt(document.getElementById('score-b').value)||0;
+
+  const jogadores=[];
+  let allFilled=true;
+  sel.forEach(p=>{
+    const k=parseFloat(w.querySelector(`[data-f=k][data-n="${p.name}"]`).value);
+    const d=parseFloat(w.querySelector(`[data-f=d][data-n="${p.name}"]`).value);
+    const a=parseFloat(w.querySelector(`[data-f=a][data-n="${p.name}"]`).value);
+    const t=parseFloat(w.querySelector(`[data-f=t][data-n="${p.name}"]`).value);
+    const dm=parseFloat(w.querySelector(`[data-f=dm][data-n="${p.name}"]`).value);
+    if(isNaN(k)||isNaN(d)||isNaN(dm)) allFilled=false;
+    jogadores.push({nome:p.name,vitimas:k||0,mortes:d||0,assistencias:a||0,pct_tc:t||0,dano:dm||0});
+  });
+  if(!allFilled){toast('Preencha pelo menos abates, mortes e dano de todos','err');return;}
+
+  // atualizar médias dos jogadores
+  jogadores.forEach(j=>{
+    const pl=players.find(x=>x.name===j.nome);
+    const n=pl.partidas;
+    pl.mediaDano=((pl.mediaDano*n)+j.dano)/(n+1);
+    pl.mediaTc=((pl.mediaTc*n)+j.pct_tc)/(n+1);
+    const newKd=j.mortes>0?j.vitimas/j.mortes:j.vitimas;
+    pl.kd=((pl.kd*n)+newKd)/(n+1);
+    pl.partidas=n+1;
+  });
+
+  // salvar partida no histórico
+  const mid=new Date().toISOString().slice(0,10)+'_'+mapa.toLowerCase().replace(/\s/g,'-')+'_'+String(matches.length+1).padStart(2,'0');
+  const half=Math.ceil(jogadores.length/2);
+  matches.push({
+    match_id:mid, mapa, placar:{time_a:sA,time_b:sB}, vencedor:sA>=sB?'time_a':'time_b',
+    times:{
+      time_a:{lado:'—',jogadores:jogadores.slice(0,half)},
+      time_b:{lado:'—',jogadores:jogadores.slice(half)}
+    }
+  });
+
+  save(); renderTable(); updateSelection(); toast('Partida salva — ranking atualizado');
+}
+
+// ─── HISTORY ───
+function renderHistory(){
+  const el=document.getElementById('history-list');
+  document.getElementById('match-count').textContent=matches.length+' partidas';
+  if(!matches.length){el.innerHTML='<p class="empty-msg">Nenhuma partida registrada ainda.</p>';return;}
+  el.innerHTML=matches.slice().reverse().map(m=>{
+    const allP=[...m.times.time_a.jogadores,...m.times.time_b.jogadores];
+    const topFrag=allP.sort((a,b)=>b.dano-a.dano).slice(0,3).map(p=>`${p.nome} (${p.dano}dmg)`).join(' · ');
+    return `<div class="match-card">
+      <div class="match-header">
+        <span class="match-map">${m.mapa}</span>
+        <span class="match-score"><span class="${m.vencedor==='time_a'?'w':'l'}">${m.placar.time_a}</span> × <span class="${m.vencedor==='time_b'?'w':'l'}">${m.placar.time_b}</span></span>
+      </div>
+      <div class="match-players">Top dano: ${topFrag}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── IMPORT JSON ───
+function processImport(text){
+  try{
+    const data=JSON.parse(text);
+    if(!data.times||!data.mapa){toast('JSON inválido — faltam campos obrigatórios','err');return;}
+    // registrar partida
+    matches.push(data);
+    // atualizar jogadores
+    const allJ=[...data.times.time_a.jogadores,...(data.times.time_b?data.times.time_b.jogadores:[])];
+    allJ.forEach(j=>{
+      let pl=players.find(x=>x.name.toLowerCase()===j.nome.toLowerCase());
+      if(!pl){ pl={name:j.nome,partidas:0,mediaDano:0,mediaTc:0,kd:0,rankInicial:5,selected:false}; players.push(pl); }
+      const n=pl.partidas;
+      pl.mediaDano=((pl.mediaDano*n)+j.dano)/(n+1);
+      pl.mediaTc=((pl.mediaTc*n)+j.pct_tc)/(n+1);
+      const nkd=j.mortes>0?j.vitimas/j.mortes:j.vitimas;
+      pl.kd=((pl.kd*n)+nkd)/(n+1);
+      pl.partidas=n+1;
+    });
+    save(); renderTable(); updateSelection(); toast('Partida importada — '+allJ.length+' jogadores atualizados');
+  }catch(e){toast('Erro ao ler JSON: '+e.message,'err');}
+}
+
+document.getElementById('btn-import-json').addEventListener('click',()=>{
+  const txt=document.getElementById('json-paste').value.trim();
+  if(!txt){toast('Cole o JSON primeiro','err');return;}
+  processImport(txt);
+  document.getElementById('json-paste').value='';
+});
+
+const dropZone=document.getElementById('drop-zone');
+dropZone.addEventListener('click',()=>document.getElementById('file-input').click());
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.style.borderColor='var(--t)';});
+dropZone.addEventListener('dragleave',()=>dropZone.style.borderColor='var(--line)');
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.style.borderColor='var(--line)';const f=e.dataTransfer.files[0];if(f)readFile(f);});
+document.getElementById('file-input').addEventListener('change',e=>{const f=e.target.files[0];if(f)readFile(f);});
+function readFile(f){const r=new FileReader();r.onload=e=>processImport(e.target.result);r.readAsText(f);}
+
+// ─── SETTINGS ───
+document.getElementById('btn-export').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({players,matches},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='squad-balance-backup.json';a.click();
+  toast('Backup exportado');
+});
+
+document.getElementById('btn-import-full').addEventListener('click',()=>document.getElementById('backup-input').click());
+document.getElementById('backup-input').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(d.players) players=d.players;
+      if(d.matches) matches=d.matches;
+      save(); renderTable(); updateSelection(); toast('Backup restaurado');
+    }catch(err){toast('Arquivo inválido','err');}
+  };
+  r.readAsText(f);
+});
+
+document.getElementById('btn-reset').addEventListener('click',()=>{
+  if(!confirm('Apagar TODOS os dados e voltar ao estado inicial?')) return;
+  localStorage.removeItem(ROSTER_KEY);
+  localStorage.removeItem(MATCHES_KEY);
+  load(); renderTable(); updateSelection(); toast('Dados resetados');
+});
+
+// ─── INIT ───
+load();
+renderTable();
+updateSelection();
+</script>
+</body>
+</html>
