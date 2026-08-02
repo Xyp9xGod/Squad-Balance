@@ -172,6 +172,16 @@ button.danger:hover{background:var(--bad);color:#fff;}
 /* ── FOOTER ── */
 .foot{text-align:center;color:var(--muted);font-size:11px;margin-top:30px;padding-top:16px;border-top:1px solid var(--line);}
 .foot a{color:var(--t);text-decoration:none;}
+
+/* ── GIST SYNC ── */
+.gist-section{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);}
+.gist-section h2{margin-bottom:10px;}
+.gist-fields{display:flex;flex-direction:column;gap:10px;max-width:420px;}
+.gist-fields .field input{width:100%;}
+.gist-status{font-family:'JetBrains Mono',monospace;font-size:11px;margin-top:8px;min-height:16px;}
+.gist-status.ok{color:var(--good);}
+.gist-status.err{color:var(--bad);}
+.gist-status.sync{color:var(--t);}
 </style>
 </head>
 <body>
@@ -311,6 +321,22 @@ button.danger:hover{background:var(--bad);color:#fff;}
       <button id="btn-import-full">Importar backup (.json)</button>
       <input type="file" id="backup-input" accept=".json" style="display:none;">
       <button class="danger" id="btn-reset">Resetar tudo</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="gist-section">
+      <h2>Sincronizar via GitHub Gist</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Sincronize os dados entre navegadores/máquinas usando um Gist privado como backend. Crie um token em <a href="https://github.com/settings/tokens/new" target="_blank" style="color:var(--t)">github.com/settings/tokens</a> com escopo <code style="color:var(--t)">gist</code>.</p>
+      <div class="gist-fields">
+        <div class="field"><label>GitHub Token</label><input type="password" id="gist-token" placeholder="ghp_..."></div>
+        <div class="field"><label>Gist ID <span style="font-size:9px;opacity:.6">(deixe vazio para criar novo)</span></label><input type="text" id="gist-id" placeholder="ex: a1b2c3d4e5f6..."></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <button id="btn-gist-save-config">Salvar config</button>
+        <button class="primary" id="btn-gist-sync">Sincronizar agora</button>
+      </div>
+      <div class="gist-status" id="gist-status"></div>
     </div>
   </div>
 </div>
@@ -659,8 +685,119 @@ document.getElementById('btn-reset').addEventListener('click',()=>{
   load(); renderTable(); updateSelection(); toast('Dados resetados');
 });
 
+// ─── GIST SYNC ───
+const GIST_KEY = 'squad-gist-config-v1';
+const GIST_FILE = 'squad-balance-data.json';
+
+function loadGistConfig(){
+  const raw = localStorage.getItem(GIST_KEY);
+  const cfg = raw ? JSON.parse(raw) : {token:'',gistId:''};
+  document.getElementById('gist-token').value = cfg.token||'';
+  document.getElementById('gist-id').value = cfg.gistId||'';
+  return cfg;
+}
+function saveGistConfig(){
+  const cfg = {
+    token: document.getElementById('gist-token').value.trim(),
+    gistId: document.getElementById('gist-id').value.trim()
+  };
+  localStorage.setItem(GIST_KEY, JSON.stringify(cfg));
+  return cfg;
+}
+function gistStatus(msg, cls){
+  const el = document.getElementById('gist-status');
+  el.textContent = msg;
+  el.className = 'gist-status'+(cls?' '+cls:'');
+}
+
+async function gistSync(){
+  const cfg = saveGistConfig();
+  if(!cfg.token){ gistStatus('Token obrigatório','err'); return; }
+  gistStatus('Sincronizando...','sync');
+  try{
+    if(cfg.gistId){
+      const res = await fetch('https://api.github.com/gists/'+cfg.gistId, {
+        headers:{'Authorization':'token '+cfg.token,'Accept':'application/vnd.github.v3+json'}
+      });
+      if(!res.ok) throw new Error('Erro ao ler Gist ('+res.status+')');
+      const gist = await res.json();
+      const remote = JSON.parse(gist.files[GIST_FILE].content);
+      // merge: adiciona partidas remotas que não existem localmente
+      const localIds = new Set(matches.map(m=>m.match_id));
+      let merged = 0;
+      (remote.matches||[]).forEach(rm=>{
+        if(!localIds.has(rm.match_id)){
+          matches.push(rm);
+          const allJ=[...rm.times.time_a.jogadores,...(rm.times.time_b?rm.times.time_b.jogadores:[])];
+          allJ.forEach(j=>{
+            let pl=players.find(x=>x.name.toLowerCase()===j.nome.toLowerCase());
+            if(!pl){ pl={name:j.nome,partidas:0,mediaDano:0,mediaTc:0,kd:0,rankInicial:5,selected:false}; players.push(pl); }
+            const n=pl.partidas;
+            pl.mediaDano=((pl.mediaDano*n)+j.dano)/(n+1);
+            pl.mediaTc=((pl.mediaTc*n)+j.pct_tc)/(n+1);
+            const nkd=j.mortes>0?j.vitimas/j.mortes:j.vitimas;
+            pl.kd=((pl.kd*n)+nkd)/(n+1);
+            pl.partidas=n+1;
+          });
+          merged++;
+        }
+      });
+      // adiciona jogadores remotos que não existem localmente
+      (remote.players||[]).forEach(rp=>{
+        if(!players.find(x=>x.name.toLowerCase()===rp.name.toLowerCase())) players.push(rp);
+      });
+      save(); renderTable(); updateSelection();
+      // push local -> remote
+      await gistWrite(cfg);
+      gistStatus('Sincronizado'+(merged?' — '+merged+' partida(s) importada(s)':''),'ok');
+    } else {
+      // criar gist novo
+      const body = {
+        description:'Squad Balance — dados sincronizados',
+        public:false,
+        files:{ [GIST_FILE]: { content: JSON.stringify({players,matches},null,2) } }
+      };
+      const res = await fetch('https://api.github.com/gists',{
+        method:'POST',
+        headers:{'Authorization':'token '+cfg.token,'Accept':'application/vnd.github.v3+json','Content-Type':'application/json'},
+        body:JSON.stringify(body)
+      });
+      if(!res.ok) throw new Error('Erro ao criar Gist ('+res.status+')');
+      const gist = await res.json();
+      document.getElementById('gist-id').value = gist.id;
+      saveGistConfig();
+      gistStatus('Gist criado: '+gist.id,'ok');
+    }
+  }catch(e){ gistStatus(e.message,'err'); }
+}
+
+async function gistWrite(cfg){
+  if(!cfg) cfg = JSON.parse(localStorage.getItem(GIST_KEY)||'{}');
+  if(!cfg.token||!cfg.gistId) return;
+  await fetch('https://api.github.com/gists/'+cfg.gistId,{
+    method:'PATCH',
+    headers:{'Authorization':'token '+cfg.token,'Accept':'application/vnd.github.v3+json','Content-Type':'application/json'},
+    body:JSON.stringify({ files:{ [GIST_FILE]: { content: JSON.stringify({players,matches},null,2) } } })
+  });
+}
+
+document.getElementById('btn-gist-save-config').addEventListener('click',()=>{
+  saveGistConfig();
+  toast('Configuração do Gist salva');
+});
+document.getElementById('btn-gist-sync').addEventListener('click',gistSync);
+
+// hook save() para push automático ao Gist
+const _origSave = save;
+save = function(){
+  _origSave();
+  const cfg = JSON.parse(localStorage.getItem(GIST_KEY)||'{}');
+  if(cfg.token && cfg.gistId) gistWrite(cfg);
+};
+
 // ─── INIT ───
 load();
+loadGistConfig();
 renderTable();
 updateSelection();
 </script>
