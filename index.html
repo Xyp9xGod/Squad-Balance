@@ -217,6 +217,7 @@ button.danger:hover{background:var(--bad);color:#fff;}
         <th data-sort="rankInicial">Rank ini.</th>
         <th data-sort="rating">Rating</th>
         <th>Jogar</th>
+        <th></th>
       </tr></thead>
       <tbody id="roster-body"></tbody>
     </table>
@@ -460,7 +461,8 @@ function renderTable(){
       <td class="mono">${p.partidas?p.kd.toFixed(2):'—'}</td>
       <td><input type="number" class="rinput" min="1" max="10" value="${p.rankInicial}" data-name="${p.name}"></td>
       <td><span class="rating-track"><span class="rating-fill" style="width:${pct}%"></span></span><span class="mono">${p.rating.toFixed(0)}</span></td>
-      <td style="text-align:center"><input type="checkbox" data-name="${p.name}" ${p.selected?'checked':''}></td>`;
+      <td style="text-align:center"><input type="checkbox" data-name="${p.name}" ${p.selected?'checked':''}></td>
+      <td style="text-align:center"><button class="btn-del" data-name="${p.name}" title="Excluir jogador" style="background:none;border:none;color:var(--bad);cursor:pointer;font-size:14px;padding:2px 6px;opacity:.4;transition:.15s;">✕</button></td>`;
     body.appendChild(tr);
   });
   document.getElementById('player-count').textContent=players.length+' jogadores';
@@ -475,6 +477,16 @@ function renderTable(){
     pl.selected=e.target.checked;
     save(); updateSelection();
   }));
+  body.querySelectorAll('.btn-del').forEach(btn=>{
+    btn.addEventListener('mouseenter',()=>btn.style.opacity='1');
+    btn.addEventListener('mouseleave',()=>btn.style.opacity='.4');
+    btn.addEventListener('click',e=>{
+      const name=e.target.dataset.name;
+      if(!confirm('Excluir "'+name+'" do roster?')) return;
+      players=players.filter(x=>x.name!==name);
+      save(); renderTable(); updateSelection(); toast('Jogador removido');
+    });
+  });
 }
 
 document.querySelectorAll('th[data-sort]').forEach(th=>th.addEventListener('click',()=>{
