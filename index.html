@@ -819,16 +819,8 @@ document.getElementById('btn-gist-save-config').addEventListener('click',()=>{
 });
 document.getElementById('btn-gist-sync').addEventListener('click',gistSync);
 
-// hook save() para push automático ao Gist (com debounce de 3s)
-let _gistDebounce = null;
-const _origSave = save;
-save = function(){
-  _origSave();
-  const cfg = JSON.parse(localStorage.getItem(GIST_KEY)||'{}');
-  if(!cfg.token || !cfg.gistId) return;
-  clearTimeout(_gistDebounce);
-  _gistDebounce = setTimeout(()=>gistWrite(cfg), 3000);
-};
+// Sync com Gist é manual: use o botão "Sincronizar agora" na aba Config.
+// Auto-sync removido — evita race condition quando múltiplas pessoas acessam o site.
 
 // ─── INIT ───
 load();
