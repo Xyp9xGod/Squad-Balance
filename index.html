@@ -774,10 +774,8 @@ async function gistSync(){
           merged++;
         }
       });
-      // adiciona jogadores remotos que não existem localmente
-      (remote.players||[]).forEach(rp=>{
-        if(!players.find(x=>x.name.toLowerCase()===rp.name.toLowerCase())) players.push(rp);
-      });
+      // Roster local é autoritativo — não importa jogadores do Gist.
+      // Jogadores novos são criados automaticamente ao importar partidas acima.
       save(); renderTable(); updateSelection();
       // push local -> remote
       await gistWrite(cfg);
