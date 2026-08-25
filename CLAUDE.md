@@ -16,11 +16,17 @@ data/matches.ndjson → seed histórico (append-only, 1 partida por linha)
 - O NDJSON é só o seed inicial; depois que o usuário abre o app, tudo vive no localStorage.
 
 ### Rating / Balanceamento
-- `rating = (rankInicial * decay) + (performance * (1 - decay))`
-- `decay = 1 / (1 + partidas / 5)` → rank inicial perde peso conforme partidas aumentam
-- `performance = (mediaDano / 20) + (kd * 15) + (mediaTc * 0.3)`
+- Sistema inspirado em **TrueSkill 2** (Microsoft Research): combinação Bayesiana Gaussiana de prior (rankInicial) com verossimilhança (desempenho observado)
+- `μ_posterior = (MU_0 · prec₀ + perf · precN) / (prec₀ + precN)`
+  - `MU_0 = rankInicial × 15` — crença inicial (escala 15–150)
+  - `prec₀ = 1 / σ₀²` com `σ₀ = 20` (incerteza inicial)
+  - `precN = n / σ_obs²` com `σ_obs = 25` (ruído de medição por partida)
+  - `perf = (mediaDano / 20) + (kd × 15) + (mediaTc × 0.3)`
+- Com 0 partidas: rating = MU_0 (só prior). Peso do prior cai rapidamente:
+  - 1 partida: ~61% · 4 partidas: ~28% · 10 partidas: ~13%
+  - (vs. fórmula anterior com decay: ~83% / ~56% / ~33%)
 - Divisão de times: brute-force todas as combinações de N/2, escolhe a com menor diferença de rating total
-- rankInicial: escala 1–10, editável pelo usuário, seed para jogadores sem histórico
+- rankInicial: escala 1–10, editável pelo usuário, serve como seed para jogadores sem histórico
 
 ### Convenções
 - `%TC` = Taxa de Troca/Conflito (% de rounds com participação relevante)

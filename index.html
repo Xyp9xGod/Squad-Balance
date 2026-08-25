@@ -191,7 +191,7 @@ button.danger:hover{background:var(--bad);color:#fff;}
   <h1>SQUAD<span>·BALANCE</span></h1>
   <span class="tag" id="status-tag">carregando…</span>
 </header>
-<p class="subtitle">Ranking calibrado por histórico real de partidas · Selecione jogadores e gere a divisão mais equilibrada para o próximo jogo</p>
+<p class="subtitle">Ranking TrueSkill-inspired · o peso do rank inicial cai com cada partida jogada · Selecione jogadores e gere a divisão mais equilibrada para o próximo jogo</p>
 
 <div class="tabs">
   <button class="tab-btn active" data-tab="ranking">Ranking</button>
@@ -350,25 +350,34 @@ button.danger:hover{background:var(--bad);color:#fff;}
 
 <script>
 // ─── STORAGE ───
-const ROSTER_KEY = 'squad-roster-v1';
-const MATCHES_KEY = 'squad-matches-v1';
+const ROSTER_KEY = 'squad-roster-v2';
+const MATCHES_KEY = 'squad-matches-v2';
 
 const seedPlayers = [
-  {name:"Ruan Mandryl",partidas:2,mediaDano:2571,mediaTc:42.5,kd:1.82,rankInicial:5,selected:false},
-  {name:"meiro",partidas:2,mediaDano:2330.5,mediaTc:40.5,kd:1.44,rankInicial:5,selected:false},
-  {name:"LUKINHAS",partidas:2,mediaDano:2078,mediaTc:46.5,kd:1.13,rankInicial:5,selected:false},
-  {name:"Gato da T.I",partidas:2,mediaDano:1743,mediaTc:46,kd:1.0,rankInicial:5,selected:false},
-  {name:"Creito",partidas:2,mediaDano:1548,mediaTc:66.5,kd:0.62,rankInicial:5,selected:false},
-  {name:"John 'Headshot' Tunner",partidas:2,mediaDano:2646,mediaTc:34,kd:1.51,rankInicial:5,selected:false},
-  {name:"Metafisico",partidas:2,mediaDano:2266,mediaTc:31,kd:1.13,rankInicial:5,selected:false},
-  {name:"Alexandre",partidas:2,mediaDano:1752.5,mediaTc:31,kd:0.62,rankInicial:5,selected:false},
-  {name:"J@p0neg0",partidas:2,mediaDano:1366.5,mediaTc:51.5,kd:0.61,rankInicial:5,selected:false},
+  {name:"Ruan Mandryl",partidas:4,mediaDano:2458.75,mediaTc:35.25,kd:1.7423529411764707,rankInicial:8,selected:true},
+  {name:"meiro",partidas:4,mediaDano:2411.5,mediaTc:52,kd:1.500952380952381,rankInicial:7,selected:false},
+  {name:"LUKINHAS",partidas:2,mediaDano:2078,mediaTc:46.5,kd:1.13,rankInicial:6,selected:false},
+  {name:"Gato da T.I",partidas:2,mediaDano:1743,mediaTc:46,kd:1,rankInicial:4,selected:true},
+  {name:"Creito",partidas:4,mediaDano:1320.5,mediaTc:54.75,kd:0.5244927536231884,rankInicial:4,selected:true},
+  {name:"John 'Headshot' Tunner",partidas:4,mediaDano:2456,mediaTc:38.25,kd:1.3244444444444443,rankInicial:7,selected:true},
+  {name:"Metafisico",partidas:4,mediaDano:1963,mediaTc:38.5,kd:0.8524999999999999,rankInicial:7,selected:false},
+  {name:"Alexandre",partidas:4,mediaDano:1542,mediaTc:38.5,kd:0.6211111111111111,rankInicial:5,selected:true},
+  {name:"J@p0neg0",partidas:2,mediaDano:1366.5,mediaTc:51.5,kd:0.61,rankInicial:5,selected:true},
   {name:"Leon",partidas:2,mediaDano:1004.5,mediaTc:36,kd:0.38,rankInicial:5,selected:false},
+  {name:"Gust",partidas:2,mediaDano:1891,mediaTc:61,kd:1.0074404761904763,rankInicial:5,selected:true},
+  {name:"Jairo",partidas:2,mediaDano:2534.5,mediaTc:62.5,kd:1.5375,rankInicial:8,selected:true},
+  {name:"edoso",partidas:0,mediaDano:0,mediaTc:0,kd:0,rankInicial:4,selected:false},
+  {name:"Blanski",partidas:0,mediaDano:0,mediaTc:0,kd:0,rankInicial:3,selected:true},
+  {name:"e-doso",partidas:2,mediaDano:1635.5,mediaTc:39,kd:0.9963235294117647,rankInicial:5,selected:false},
+  {name:"Bl4nsk1",partidas:2,mediaDano:940.5,mediaTc:16.5,kd:0.5227272727272727,rankInicial:5,selected:false},
+  {name:"ygzvector",partidas:0,mediaDano:0,mediaTc:0,kd:0,rankInicial:4,selected:true},
 ];
 
 const seedMatches = [
   {"match_id":"2026-07-30_mirage_01","mapa":"Mirage","placar":{"time_a":13,"time_b":9},"vencedor":"time_a","times":{"time_a":{"lado":"TR","jogadores":[{"nome":"Ruan Mandryl","vitimas":24,"mortes":10,"assistencias":3,"pct_tc":41,"dano":2070},{"nome":"meiro","vitimas":19,"mortes":14,"assistencias":6,"pct_tc":31,"dano":1933},{"nome":"LUKINHAS","vitimas":15,"mortes":13,"assistencias":7,"pct_tc":46,"dano":1928},{"nome":"Creito","vitimas":16,"mortes":13,"assistencias":8,"pct_tc":62,"dano":1870},{"nome":"Gato da T.I","vitimas":11,"mortes":13,"assistencias":5,"pct_tc":54,"dano":1300}]},"time_b":{"lado":"CT","jogadores":[{"nome":"Metafisico","vitimas":19,"mortes":17,"assistencias":3,"pct_tc":36,"dano":2215},{"nome":"John 'Headshot' Tunner","vitimas":15,"mortes":17,"assistencias":4,"pct_tc":26,"dano":1628},{"nome":"Alexandre","vitimas":12,"mortes":18,"assistencias":4,"pct_tc":41,"dano":1414},{"nome":"Leon","vitimas":9,"mortes":17,"assistencias":3,"pct_tc":22,"dano":1077},{"nome":"J@p0neg0","vitimas":8,"mortes":16,"assistencias":4,"pct_tc":50,"dano":827}]}}},
-  {"match_id":"2026-07-30_nuke_01","mapa":"Nuke","placar":{"time_a":16,"time_b":12},"vencedor":"time_a","times":{"time_a":{"lado":"CT","jogadores":[{"nome":"Ruan Mandryl","vitimas":27,"mortes":18,"assistencias":13,"pct_tc":44,"dano":3072},{"nome":"meiro","vitimas":30,"mortes":20,"assistencias":4,"pct_tc":50,"dano":2728},{"nome":"LUKINHAS","vitimas":21,"mortes":19,"assistencias":6,"pct_tc":47,"dano":2228},{"nome":"Gato da T.I","vitimas":21,"mortes":19,"assistencias":7,"pct_tc":38,"dano":2186},{"nome":"Creito","vitimas":7,"mortes":24,"assistencias":7,"pct_tc":71,"dano":1226}]},"time_b":{"lado":"TR","jogadores":[{"nome":"John 'Headshot' Tunner","vitimas":38,"mortes":18,"assistencias":11,"pct_tc":42,"dano":3664},{"nome":"Metafisico","vitimas":26,"mortes":23,"assistencias":4,"pct_tc":26,"dano":2317},{"nome":"Alexandre","vitimas":14,"mortes":24,"assistencias":8,"pct_tc":21,"dano":2091},{"nome":"J@p0neg0","vitimas":15,"mortes":22,"assistencias":3,"pct_tc":53,"dano":1906},{"nome":"Leon","vitimas":6,"mortes":23,"assistencias":4,"pct_tc":50,"dano":932}]}}}
+  {"match_id":"2026-07-30_nuke_01","mapa":"Nuke","placar":{"time_a":16,"time_b":12},"vencedor":"time_a","times":{"time_a":{"lado":"CT","jogadores":[{"nome":"Ruan Mandryl","vitimas":27,"mortes":18,"assistencias":13,"pct_tc":44,"dano":3072},{"nome":"meiro","vitimas":30,"mortes":20,"assistencias":4,"pct_tc":50,"dano":2728},{"nome":"LUKINHAS","vitimas":21,"mortes":19,"assistencias":6,"pct_tc":47,"dano":2228},{"nome":"Gato da T.I","vitimas":21,"mortes":19,"assistencias":7,"pct_tc":38,"dano":2186},{"nome":"Creito","vitimas":7,"mortes":24,"assistencias":7,"pct_tc":71,"dano":1226}]},"time_b":{"lado":"TR","jogadores":[{"nome":"John 'Headshot' Tunner","vitimas":38,"mortes":18,"assistencias":11,"pct_tc":42,"dano":3664},{"nome":"Metafisico","vitimas":26,"mortes":23,"assistencias":4,"pct_tc":26,"dano":2317},{"nome":"Alexandre","vitimas":14,"mortes":24,"assistencias":8,"pct_tc":21,"dano":2091},{"nome":"J@p0neg0","vitimas":15,"mortes":22,"assistencias":3,"pct_tc":53,"dano":1906},{"nome":"Leon","vitimas":6,"mortes":23,"assistencias":4,"pct_tc":50,"dano":932}]}}},
+  {"match_id":"2026-08-11_dust2_02","mapa":"Dust 2","placar":{"time_a":13,"time_b":8},"vencedor":"time_a","times":{"time_a":{"lado":"CT","jogadores":[{"nome":"Ruan Mandryl","vitimas":18,"mortes":10,"assistencias":2,"pct_tc":33,"dano":1696},{"nome":"John 'Headshot' Tunner","vitimas":15,"mortes":15,"assistencias":8,"pct_tc":33,"dano":1953},{"nome":"gust","vitimas":17,"mortes":16,"assistencias":2,"pct_tc":52,"dano":1623},{"nome":"e-doso","vitimas":14,"mortes":16,"assistencias":6,"pct_tc":42,"dano":1429},{"nome":"Alexandre","vitimas":7,"mortes":15,"assistencias":3,"pct_tc":42,"dano":843}]},"time_b":{"lado":"TR","jogadores":[{"nome":"meiro","vitimas":29,"mortes":15,"assistencias":1,"pct_tc":55,"dano":2470},{"nome":"Jairo","vitimas":18,"mortes":15,"assistencias":4,"pct_tc":75,"dano":1978},{"nome":"Metafisico","vitimas":13,"mortes":20,"assistencias":5,"pct_tc":38,"dano":1588},{"nome":"Creito","vitimas":7,"mortes":15,"assistencias":6,"pct_tc":42,"dano":1183},{"nome":"Bl4nsk1","vitimas":4,"mortes":8,"assistencias":2,"pct_tc":0,"dano":427}]}}},
+  {"match_id":"2026-08-11_inferno_01","mapa":"Inferno","placar":{"time_a":16,"time_b":12},"vencedor":"time_a","times":{"time_a":{"lado":"TR","jogadores":[{"nome":"Ruan Mandryl","vitimas":26,"mortes":17,"assistencias":4,"pct_tc":23,"dano":2997},{"nome":"John 'Headshot' Tunner","vitimas":23,"mortes":18,"assistencias":3,"pct_tc":52,"dano":2579},{"nome":"gust","vitimas":20,"mortes":21,"assistencias":5,"pct_tc":70,"dano":2159},{"nome":"e-doso","vitimas":19,"mortes":17,"assistencias":5,"pct_tc":36,"dano":1842},{"nome":"Alexandre","vitimas":14,"mortes":18,"assistencias":7,"pct_tc":50,"dano":1820}]},"time_b":{"lado":"CT","jogadores":[{"nome":"Jairo","vitimas":30,"mortes":16,"assistencias":3,"pct_tc":50,"dano":3091},{"nome":"meiro","vitimas":25,"mortes":21,"assistencias":3,"pct_tc":72,"dano":2515},{"nome":"Metafisico","vitimas":11,"mortes":22,"assistencias":9,"pct_tc":54,"dano":1732},{"nome":"Bl4nsk1","vitimas":12,"mortes":22,"assistencias":5,"pct_tc":33,"dano":1454},{"nome":"Creito","vitimas":9,"mortes":23,"assistencias":3,"pct_tc":44,"dano":1003}]}}}
 ];
 
 let players = [];
@@ -431,12 +440,19 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
   });
 });
 
-// ─── RATING ───
+// ─── RATING (TrueSkill 2-inspired) ───
+// Combinação Bayesiana Gaussiana: prior (rankInicial) + verossimilhança (desempenho)
+// μ_posterior = (μ₀/σ₀² + perf·n/σ_obs²) / (1/σ₀² + n/σ_obs²)
+// O peso do rankInicial cai de ~61% (1 partida) → ~28% (4 partidas) → ~13% (10 partidas)
 function rating(p){
+  const MU_0     = p.rankInicial * 15; // crença inicial (escala 15–150)
+  const SIGMA_0  = 20;                 // incerteza inicial
+  const SIGMA_OBS= 25;                 // ruído de medição por partida
   const perf = (p.mediaDano/20) + (p.kd*15) + (p.mediaTc*0.3);
-  const rs = p.rankInicial*20;
-  const d = 1/(1+p.partidas/5);
-  return p.partidas===0 ? rs : (rs*d)+(perf*(1-d));
+  if(p.partidas===0) return MU_0;
+  const prec0 = 1/(SIGMA_0*SIGMA_0);
+  const precN = p.partidas/(SIGMA_OBS*SIGMA_OBS);
+  return (MU_0*prec0 + perf*precN)/(prec0+precN);
 }
 
 // ─── RENDER TABLE ───
